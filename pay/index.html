@@ -36,15 +36,16 @@ h1{ margin:0 0 10px; font-family:var(--font-display); font-weight:400; font-size
 .amount{ padding:12px 6px; border:2px solid var(--ink); border-radius:10px; color:var(--ink); background:#fff; cursor:pointer; font-weight:700; font-size:14px; transition:background .12s, transform .12s; }
 .amount:hover, .amount.selected{ background:var(--c-yellow); transform:translate(1px,1px); }
 input{ width:100%; margin-top:12px; padding:12px 13px; border:2px solid var(--ink); border-radius:10px; outline:none; color:var(--ink); background:#fff; font-family:var(--font-body); font-weight:600; font-size:14px; }
-.pay-button{ width:100%; margin-top:14px; padding:15px; border:var(--bw) solid var(--ink); border-radius:12px; color:var(--ink); background:var(--c-yellow); cursor:pointer; font-weight:800; font-size:13.5px; text-transform:uppercase; box-shadow:4px 4px 0 var(--ink); transition:transform .12s, box-shadow .12s; }
+.pay-button{ display:block; text-align:center; text-decoration:none; width:100%; margin-top:14px; padding:15px; border:var(--bw) solid var(--ink); border-radius:12px; color:var(--ink); background:var(--c-yellow); cursor:pointer; font-weight:800; font-size:13.5px; text-transform:uppercase; box-shadow:4px 4px 0 var(--ink); transition:transform .12s, box-shadow .12s; }
 .pay-button:hover{ transform:translate(2px,2px); box-shadow:2px 2px 0 var(--ink); }
+.qr-fallback{ margin:0; max-width:168px; font-size:12.5px; font-weight:600; line-height:1.5; color:var(--muted); }
 .qr-caption{ margin:0 0 14px; font-weight:800; font-size:12.5px; text-transform:uppercase; }
 #qrcode{ display:inline-block; padding:10px; border-radius:12px; background:#fff; border:2px solid var(--ink); }
 .upi-id{ margin:14px 0 6px; color:var(--c-blue); font-weight:700; font-size:13px; }
-.copy-button{ border:none; color:var(--muted); background:transparent; cursor:pointer; text-decoration:underline; font-weight:700; font-size:12.5px; }
+.copy-button{ border:none; color:var(--muted); background:transparent; cursor:pointer; text-decoration:underline; font-weight:700; font-size:12.5px; padding:10px 4px; min-height:44px; }
 .note{ margin-top:18px; color:var(--muted); font-size:11.5px; line-height:1.6; font-weight:500; }
 .amount-error{ min-height:16px; margin:6px 2px 0; font-size:11.5px; font-weight:700; color:#c62828; }
-.pay-button[disabled]{ opacity:.5; cursor:not-allowed; box-shadow:none; transform:none; }
+.pay-button.-disabled{ opacity:.5; cursor:not-allowed; box-shadow:none; transform:none; pointer-events:none; }
 .status{ min-height:18px; margin:10px 0 0; font-size:13px; color:var(--c-pink); font-weight:700; line-height:1.5; }
 .visually-hidden{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 </style>
@@ -66,7 +67,7 @@ input{ width:100%; margin-top:12px; padding:12px 13px; border:2px solid var(--in
       <label for="customAmount" class="visually-hidden">Custom amount in rupees</label>
       <input id="customAmount" type="number" min="1" max="20000" step="0.01" inputmode="decimal" placeholder="Or enter a custom amount (max ₹20,000)">
       <p class="amount-error" id="amountError" role="alert" aria-live="assertive"></p>
-      <button class="pay-button" id="payButton" aria-describedby="payStatus">Pay ₹99 via UPI</button>
+      <a class="pay-button" id="payButton" href="upi://pay" aria-describedby="payStatus">Pay ₹99 via UPI</a>
       <p class="status" id="payStatus" role="status" aria-live="polite"></p>
     </div>
 
@@ -131,19 +132,37 @@ function createUpiLink(amount) {
 function updatePaymentDetails() {
   const { value: amount, error } = validateAmount(activeAmount);
   amountError.textContent = error;
-  payButton.disabled = !!error;
+  payButton.classList.toggle("-disabled", !!error);
+  payButton.setAttribute("aria-disabled", error ? "true" : "false");
 
   payButton.textContent = amount ? `Pay ₹${amount} via UPI` : "Pay via UPI";
-  qrCodeBox.innerHTML = "";
-  // Never encode an amount that failed validation — display, QR payload,
-  // and the pay button must always agree on the same value.
-  new QRCode(qrCodeBox, {
-    text: createUpiLink(error ? null : amount),
-    width: 168,
-    height: 168,
-    colorDark: "#0b0b10",
-    colorLight: "#ffffff"
-  });
+  // The anchor's href IS the canonical URI — the exact same string is fed
+  // to the QR below, so mobile tap and QR scan can never diverge.
+  const uri = createUpiLink(error ? null : amount);
+  payButton.href = error ? "#" : uri;
+
+  renderQr(uri);
+}
+
+// The QR library comes from a CDN. If it's blocked, offline, or throws, show an
+// honest fallback instead of a blank box — the UPI ID + copy button stay usable.
+function renderQr(uri) {
+  qrCodeBox.textContent = "";
+  try {
+    if (typeof QRCode === "undefined") throw new Error("QR library unavailable");
+    new QRCode(qrCodeBox, {
+      text: uri,
+      width: 168,
+      height: 168,
+      colorDark: "#0b0b10",
+      colorLight: "#ffffff"
+    });
+  } catch (err) {
+    const msg = document.createElement("p");
+    msg.className = "qr-fallback";
+    msg.textContent = "QR couldn't load. Copy the UPI ID below and paste it into your UPI app.";
+    qrCodeBox.appendChild(msg);
+  }
 }
 
 amountButtons.forEach(button => {
@@ -165,23 +184,75 @@ customAmount.addEventListener("input", () => {
   updatePaymentDetails();
 });
 
-payButton.addEventListener("click", () => {
-  const { value: amount, error } = validateAmount(activeAmount);
-  if (error) { amountError.textContent = error; customAmount.focus(); return; }
+customAmount.addEventListener("blur", () => {
+  const n = Number(customAmount.value);
+  if (customAmount.value === "" || !Number.isFinite(n)) return;
+  const clamped = Math.min(MAX_AMOUNT, Math.max(MIN_AMOUNT, n));
+  if (clamped !== n) {
+    customAmount.value = clamped;
+    activeAmount = String(clamped);
+    updatePaymentDetails();
+  }
+});
+
+// Debounce guard: a double-tap or rapid repeat tap must not fire two
+// competing app hand-offs (or, on desktop, spam the "no UPI app" message).
+let lastTapAt = 0;
+
+payButton.addEventListener("click", (e) => {
+  const now = Date.now();
+  if (now - lastTapAt < 1200) { e.preventDefault(); return; }
+  lastTapAt = now;
+
+  const { error } = validateAmount(activeAmount);
+  if (error) {
+    e.preventDefault();
+    amountError.textContent = error;
+    customAmount.focus();
+    return;
+  }
 
   if (!isMobileDevice()) {
+    // No UPI handler on desktop — don't let the browser try (and fail
+    // silently on) a bare upi:// navigation. Point at the QR instead.
+    e.preventDefault();
     payStatus.textContent = "No UPI app on this device — scan the QR code below with your phone instead.";
     document.getElementById("qrcode").scrollIntoView({ behavior: "smooth", block: "center" });
     return;
   }
+
+  // On mobile, let the anchor's native upi:// navigation proceed as-is.
+  // A real <a href="upi://..."> tap goes through the browser/OS's own
+  // scheme-dispatch path, which is handled far more consistently across
+  // Android WebViews and in-app browsers than a scripted
+  // `window.location.href = uri` assignment — that's the most likely
+  // explanation for "QR pays fine, the in-page button doesn't."
   payStatus.textContent = "Opening your UPI app…";
-  window.location.href = createUpiLink(amount);
-  setTimeout(() => {
-    if (document.hasFocus()) {
-      payStatus.textContent = "Couldn't open a UPI app. Scan the QR code below, or copy the UPI ID.";
-    }
-  }, 1800);
+  watchHandoff();
 });
+
+// Did the browser actually hand off to an app? If the page gets hidden, yes.
+// If it's still visible after a short wait, the scheme probably wasn't handled.
+// Either way this page can't know whether a payment happened.
+let handoffTimer = null;
+function watchHandoff() {
+  clearTimeout(handoffTimer);
+  let wentHidden = false;
+  const onVis = () => {
+    if (document.visibilityState === "hidden") { wentHidden = true; return; }
+    if (wentHidden) {
+      document.removeEventListener("visibilitychange", onVis);
+      payStatus.textContent = "Welcome back. Check your UPI app for the payment status — it can't be verified on this page.";
+    }
+  };
+  document.addEventListener("visibilitychange", onVis);
+  handoffTimer = setTimeout(() => {
+    if (!wentHidden) {
+      document.removeEventListener("visibilitychange", onVis);
+      payStatus.textContent = "Couldn't open a UPI app. Scan the QR code below, or copy the UPI ID and paste it into your UPI app.";
+    }
+  }, 2200);
+}
 
 copyButton.addEventListener("click", async () => {
   try {
