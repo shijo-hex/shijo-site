@@ -1,5 +1,5 @@
 /* ==========================================================================
-   SHIJO.SITE — main.js (Bold / Pop direction)
+   SHIJO.ME — main.js (Bold / Pop direction)
    ========================================================================== */
 (function () {
   "use strict";
@@ -37,8 +37,7 @@
     var COLORS = { light: "#2A3EFF", dark: "#07070B" };
     var stored = null;
     try { stored = localStorage.getItem("shijo-theme"); } catch (e) {}
-    var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    var current = stored || (prefersDark ? "dark" : "light");
+    var current = stored || "light";
     apply(current);
 
     toggles.forEach(function (btn) {
@@ -98,6 +97,27 @@
     document.querySelectorAll(".chapter, .skill-cat, .arch-row, .c-link, .status-card").forEach(function (n) {
       n.addEventListener("mouseenter", function () { ring.classList.add("-view"); });
       n.addEventListener("mouseleave", function () { ring.classList.remove("-view"); });
+    });
+  })();
+
+  /* ---------------------------------------------------------------------
+   * 2a. PROJECT ORB — gentle float with a pointer-following eye
+   * ------------------------------------------------------------------- */
+  (function projectOrb() {
+    if (reduceMotion || isTouch) return;
+    var card = document.querySelector(".project-card");
+    var pupil = document.querySelector(".project-orb-pupil");
+    if (!card || !pupil) return;
+    card.addEventListener("mousemove", function (event) {
+      var rect = card.getBoundingClientRect();
+      var x = Math.min(76, Math.max(24, 50 + ((event.clientX - rect.left) / rect.width - 0.5) * 30));
+      var y = Math.min(76, Math.max(24, 50 + ((event.clientY - rect.top) / rect.height - 0.5) * 30));
+      pupil.style.left = x + "%";
+      pupil.style.top = y + "%";
+    });
+    card.addEventListener("mouseleave", function () {
+      pupil.style.left = "50%";
+      pupil.style.top = "50%";
     });
   })();
 
