@@ -243,6 +243,13 @@ header.nav.-scrolled{ background:color-mix(in srgb, var(--cream) 88%, transparen
 .project-links{ display:flex; gap:12px; margin-top:8px; }
 .project-stack{ display:flex; gap:8px; flex-wrap:wrap; margin-top:16px; }
 .project-stack span{ font-family:var(--font-body); font-weight:700; font-size:11.5px; background:var(--cream); color:var(--ink); border:2px solid var(--ink); padding:5px 10px; border-radius:99px; }
+.project-card{ background:var(--cream); color:var(--ink); border:var(--bw) solid var(--ink); border-radius:20px; padding:clamp(20px,4vw,38px); box-shadow:var(--shadow); }
+.project-card .project-head{ margin-bottom:30px; }
+.project-card .project-title{ max-width:26ch; font-size:clamp(1.8rem,4.4vw,3rem); line-height:1.05; }
+.project-kicker{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.project-kicker .eyebrow{ background:var(--c-yellow)!important; color:var(--ink)!important; }
+.project-capabilities{ display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:10px; }
+.project-capabilities li{ background:var(--cream); border:2px solid var(--ink); border-radius:12px; padding:12px; font-size:13px; font-weight:700; }
 .chapters{ margin-top:52px; }
 .chapter{ display:grid; grid-template-columns:1fr; gap:12px; background:var(--cream); color:var(--ink); border:var(--bw) solid var(--ink); border-radius:16px; padding:26px; margin-bottom:16px; opacity:.5; box-shadow:var(--shadow-sm); transition:opacity var(--dur-med) var(--ease); }
 .chapter.-active{ opacity:1; }
@@ -442,23 +449,19 @@ body.reduced-motion .about-statement .line span{ transform:none; }
     <div class="section">
     <div class="section-head"><span class="eyebrow -onlight" style="background:var(--cream); color:var(--ink);">Selected work — 04</span></div>
 
-    <article aria-label="Featured project">
-      <div class="project-head reveal">
-        <span class="eyebrow -onlight" style="background:var(--cream); color:var(--ink);">Featured — 01</span>
-        <h3 class="project-title">LEDGR</h3>
-        <p class="project-sub">AI‑powered finance controller</p>
-        <div class="project-stack"><span>Python</span><span>FastAPI</span><span>Machine Learning</span></div>
+    <article class="project-card reveal" aria-label="Featured project: Brightloop Software subscription management system">
+      <div class="project-head">
+        <div class="project-kicker"><span class="eyebrow">Featured — 01</span><span class="eyebrow -onlight">Odoo Hackathon</span></div>
+        <h3 class="project-title">Brightloop Software – Subscription Management System</h3>
+        <p class="project-sub">Simplifying subscription-based business operations.</p>
+        <div class="project-stack"><span>React</span><span>TypeScript</span><span>Vite</span><span>Tailwind CSS</span><span>Node.js</span><span>Express.js</span><span>PostgreSQL</span><span>JWT</span></div>
         <div class="project-links">
-          <a class="btn -onblue" href="https://github.com/shijo-hex" target="_blank" rel="noopener">View on GitHub</a>
+          <a class="btn -onblue" href="https://github.com/shijo-hex/Subscription_Management_System" target="_blank" rel="noopener">View on GitHub <span aria-hidden="true">↗</span></a>
         </div>
       </div>
-      <div class="chapters" id="project-chapters">
-        <div class="chapter reveal"><div class="ch-label"><b>01</b> Context</div><p>Personal finance is scattered across statements, apps and spreadsheets, and most tools only show what already happened rather than helping decide what to do next.</p></div>
-        <div class="chapter reveal"><div class="ch-label"><b>02</b> Problem</div><p>Build something that reads real transaction data, understands it, and turns it into a controller a person can actually act on — not another dashboard to check and ignore.</p></div>
-        <div class="chapter reveal"><div class="ch-label"><b>03</b> Architecture</div><p>A FastAPI backend handles ingestion and a machine‑learning layer for categorisation and forecasting; a lightweight client surfaces the results as clear, specific guidance instead of raw numbers.</p></div>
-        <div class="chapter reveal"><div class="ch-label"><b>04</b> Implementation</div><p>Built in Python end to end — data pipeline, model, and API — with an emphasis on keeping the ML layer replaceable as the categorisation and forecasting approach improves.</p></div>
-        <div class="chapter reveal"><div class="ch-label"><b>05</b> Result</div><p>A working finance controller that turns raw transactions into a running, understandable picture of where money is going — the seed of a system rather than a one‑off script.</p></div>
-      </div>
+      <ul class="project-capabilities" aria-label="Project areas">
+        <li>Customers</li><li>Products</li><li>Subscription plans</li><li>Invoicing</li><li>Payment tracking</li><li>Dashboard analytics</li>
+      </ul>
     </article>
 
     <div class="archive">
