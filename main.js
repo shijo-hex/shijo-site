@@ -14,7 +14,7 @@
     timeline: [
       { year: "2024", title: "Foundations", text: "Core CS fundamentals, data structures, and the first real projects — learning by building rather than only studying.", stack: ["Python", "Java", "SQL"] },
       { year: "2025", title: "Building", text: "Moved into full‑stack development and shipped complete products end to end, from backend APIs to interfaces.", stack: ["React", "Node.js", "TypeScript"] },
-      { year: "2026", title: "Systems + AI", text: "Combined applied machine learning with production engineering — including LEDGR — to build systems that reason about data, not just display it.", stack: ["FastAPI", "Machine Learning", "Docker"] },
+      { year: "2026", title: "Systems + Full-Stack", text: "Built full-stack products that connect thoughtful interfaces with reliable backend systems and structured data.", stack: ["React", "Node.js", "PostgreSQL"] },
       { year: "2027", title: "What's next", text: "Deeper AI/ML work, larger systems, and new collaborations.", stack: [], badge: true }
     ],
     archive: [
