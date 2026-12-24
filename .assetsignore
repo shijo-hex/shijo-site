@@ -11,3 +11,6 @@ pay/*
 !madi/
 madi/*
 !madi/madi.html
+
+!gsap.min.js
+!ScrollTrigger.min.js

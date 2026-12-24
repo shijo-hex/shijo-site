@@ -792,11 +792,9 @@ footer {
   scale: 1.5;
   background: white;
 }
-@media (min-width: 1000px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
-  article.compact {
-    position: sticky;
-    top: 102px;
-  }
+article[style*="--stick"] {
+  position: sticky;
+  top: var(--stick);
 }
 @media (max-width: 760px) {
   #intro {
@@ -873,5 +871,163 @@ canvas[hidden] {
   }
   .btn {
     padding-inline: 16px;
+  }
+}
+
+#contact img {
+  height: auto;
+}
+#hero {
+  min-height: 100svh;
+}
+.horizontal {
+  min-height: 100svh;
+}
+.horizontal .track > div {
+  margin-top: 0;
+}
+@media (max-width: 960px) {
+  .horizontal .track > div {
+    flex-basis: 70vw;
+  }
+  .horizontal h2 {
+    font-size: clamp(30px, 8vw, 56px);
+  }
+  .horizontal .track {
+    gap: 5vw;
+  }
+  .years {
+    gap: 0;
+    justify-content: space-between;
+  }
+  .years button {
+    padding: 9px 1.8vw;
+  }
+}
+@media (max-width: 760px) {
+  .horizontal .track > div {
+    flex-basis: 82vw;
+  }
+  .horizontal .track h3 {
+    font-size: clamp(48px, 13vw, 76px);
+  }
+  .horizontal .track svg {
+    width: clamp(56px, 11svh, 100px);
+  }
+  .horizontal .track {
+    margin-top: 5svh;
+  }
+  .horizontal {
+    padding-top: calc(var(--head) + 5svh);
+  }
+  .stack article svg {
+    max-height: min(210px, 24svh);
+  }
+  .stack article {
+    padding: clamp(14px, 4vw, 22px);
+  }
+  .stack article small {
+    margin: 0.8em 0;
+  }
+}
+@media (max-height: 699px) {
+  #hero {
+    padding-top: calc(var(--head) + 14px);
+    padding-bottom: 48px;
+  }
+  .rail {
+    height: 40px;
+  }
+  .copy .actions {
+    margin-top: 14px;
+  }
+  .horizontal .track > div {
+    padding-top: 10px;
+  }
+  .horizontal .track svg {
+    width: 50px;
+  }
+  .horizontal .track h3 {
+    font-size: 36px;
+    margin: 0.2em 0;
+  }
+  .horizontal .track p {
+    font-size: 15px;
+  }
+}
+@media (max-height: 520px) and (min-width: 540px) {
+  :root {
+    --head: 50px;
+  }
+  #hero {
+    flex-direction: row;
+    justify-content: flex-start;
+    text-align: left;
+    padding-block: calc(var(--head) + 8px) 35px;
+  }
+  .copy {
+    width: 51%;
+  }
+  .copy h1 {
+    font-size: min(10vw, 15svh);
+    margin: 0.12em 0;
+  }
+  .copy p {
+    font-size: 14px;
+  }
+  .copy .actions,
+  .kicker {
+    justify-content: flex-start;
+    gap: 10px;
+  }
+  .copy .actions {
+    font-size: 12px;
+    margin-top: 8px;
+  }
+  .btn {
+    padding: 8px 12px;
+  }
+  .scene {
+    position: absolute;
+    top: 52%;
+    right: 2%;
+    width: min(46vw, 84svh);
+    transform: translateY(-50%);
+    margin: 0;
+  }
+  .rail {
+    height: 30px;
+  }
+  .horizontal {
+    padding-block: calc(var(--head) + 8px) 6px;
+  }
+  .horizontal .sectionNo {
+    padding-top: 3px;
+    margin-bottom: 4px;
+  }
+  .horizontal h2 {
+    font-size: 26px;
+  }
+  .horizontal .track,
+  .horizontal .years {
+    margin-top: 8px;
+  }
+  .horizontal .track > div {
+    flex-basis: 55vw;
+  }
+  .horizontal .track svg {
+    float: right;
+    width: 36px;
+  }
+  .horizontal .track h3 {
+    font-size: 27px;
+  }
+  .horizontal .track p {
+    margin-top: 3px;
+    font-size: 14px;
+    line-height: 1.25;
+  }
+  .years button {
+    padding-block: 4px;
   }
 }

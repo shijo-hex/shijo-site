@@ -50,6 +50,11 @@
   if (!window.gsap || !window.ScrollTrigger) return;
   gsap.registerPlugin(ScrollTrigger);
   const mm = gsap.matchMedia();
+  const motion = "(prefers-reduced-motion:no-preference)";
+  // Pin only after oversized content has scrolled into view.
+  const pinStart = (el) => () =>
+    "top+=" + Math.max(0, el.offsetHeight - innerHeight) + " top";
+  ScrollTrigger.config({ ignoreMobileResize: true });
   mm.add("(prefers-reduced-motion:no-preference)", () => {
     canvas.hidden = false;
     if (!location.hash && scrollY < 5) {
@@ -108,7 +113,7 @@
     ScrollTrigger.create({
       trigger: "#contact",
       start: "top 95%",
-      end: "top 32%",
+      end: "clamp(top 32%)",
       onUpdate: (s) => greet(s.progress),
     });
     function dots(t) {
@@ -180,7 +185,7 @@
       scrollTrigger: {
         trigger: "#contact",
         start: "top 95%",
-        end: "top 30%",
+        end: "clamp(top 30%)",
         scrub: 0.5,
       },
     });
@@ -189,7 +194,7 @@
       scrollTrigger: {
         trigger: "#contact",
         start: "top 90%",
-        end: "top 40%",
+        end: "clamp(top 40%)",
         scrub: true,
       },
     });
@@ -198,189 +203,189 @@
       message.hidden = true;
     };
   });
-  mm.add(
-    "(min-width: 1000px) and (min-height: 760px) and (prefers-reduced-motion:no-preference)",
-    () => {
-      const ro = new ResizeObserver((entries) => {
-        for (const { target } of entries)
-          target.classList.toggle(
-            "compact",
-            target.offsetHeight < innerHeight - 125,
-          );
-        ScrollTrigger.refresh(true);
-      });
-      all("article").forEach((a) => ro.observe(a));
-      return () => {
-        ro.disconnect();
-        all("article").forEach((a) => a.classList.remove("compact"));
-      };
-    },
-  );
-  mm.add(
-    "(min-width: 961px) and (min-height: 700px) and (prefers-reduced-motion:no-preference)",
-    () => {
-      // The screen centre sits at 46% of the SVG width and 40% of its height.
-      const hero = $("#hero"),
-        scene = $(".scene");
-      const tl = gsap.timeline({
-        defaults: { ease: "none" },
-        scrollTrigger: {
-          trigger: hero,
-          start: "top top",
-          end: "+=165%",
-          pin: true,
-          scrub: 0.45,
-          refreshPriority: 3,
-          invalidateOnRefresh: true,
-        },
-      });
-      tl.to(".grid", { yPercent: -12, duration: 0.8 }, 0)
-        .to(
-          ".orbit",
-          { rotation: 34, transformOrigin: "50% 50%", duration: 0.75 },
-          0,
-        )
-        .to(
-          ".bits",
-          { scale: 1.45, transformOrigin: "50% 50%", duration: 0.55 },
-          0,
-        )
-        .to(".keys", { y: 95, x: -36, duration: 0.4 }, 0.08)
-        .to(
-          ".shell",
-          {
-            x: 85,
-            y: -84,
-            rotation: 7,
-            transformOrigin: "50% 50%",
-            duration: 0.38,
-          },
-          0.12,
-        )
-        .to(".copy,.rail", { y: -65, autoAlpha: 0, duration: 0.28 }, 0.18)
-        .to(
-          scene,
-          {
-            transformOrigin: "46% 40%",
-            rotationY: -12,
-            transformPerspective: 1150,
-            rotation: -5,
-            x: () =>
-              innerWidth * 0.5 - (scene.offsetLeft + scene.offsetWidth * 0.46),
-            y: () => scene.offsetHeight * 0.1,
-            scale: 1.45,
-            duration: 0.33,
-          },
-          0.34,
-        )
-        .to(
-          scene,
-          { scale: 5.7, rotationY: 0, duration: 0.33, ease: "power2.in" },
-          0.67,
-        )
-        .to(".face", { opacity: 0, duration: 0.15 }, 0.75)
-        .fromTo(
-          "#iris",
-          { clipPath: "circle(0% at 50% 50%)" },
-          { clipPath: "circle(78% at 50% 50%)", duration: 0.14 },
-          0.86,
+  mm.add(motion, () => {
+    const cards = all("article");
+    // Let a tall card scroll until its bottom is readable before stacking.
+    function stack() {
+      for (const card of cards) {
+        card.style.setProperty(
+          "--stick",
+          Math.min(
+            $("header").offsetHeight + 24,
+            innerHeight - card.offsetHeight - 18,
+          ) + "px",
         );
-      // Prevent invisible buttons receiving focus during the camera move.
-      const onFocus = () => {
-        if (tl.progress() > 0.25) {
-          scrollTo(0, 0);
-          tl.progress(0);
-        }
-      };
-      hero.addEventListener("focusin", onFocus);
-      return () => hero.removeEventListener("focusin", onFocus);
-    },
-  );
-  mm.add("(max-width:960px) and (prefers-reduced-motion:no-preference)", () => {
-    gsap.to(".bits", {
-      scale: 1.14,
-      transformOrigin: "50% 50%",
-      scrollTrigger: {
-        trigger: "#hero",
-        start: "top top",
-        end: "bottom top",
-        scrub: true,
-      },
+      }
+    }
+    stack();
+    ScrollTrigger.addEventListener("refreshInit", stack);
+    const ro = new ResizeObserver(() => {
+      stack();
+      ScrollTrigger.refresh(true);
     });
-    gsap.to(".keys", {
-      y: 48,
-      scrollTrigger: {
-        trigger: "#hero",
-        start: "top top",
-        end: "bottom top",
-        scrub: true,
-      },
-    });
+    [...cards, $(".tools")].forEach((c) => ro.observe(c));
+    return () => {
+      ro.disconnect();
+      ScrollTrigger.removeEventListener("refreshInit", stack);
+      cards.forEach((c) => c.style.removeProperty("--stick"));
+    };
   });
-  mm.add(
-    "(min-width: 961px) and (min-height: 740px) and (prefers-reduced-motion:no-preference)",
-    () => {
-      const journey = $("#journey"),
-        track = $(".track"),
-        years = $(".years"),
-        cards = all(".track>div");
-      journey.classList.add("horizontal");
-      if (journey.offsetHeight > innerHeight) {
-        journey.classList.remove("horizontal");
-        return;
-      }
-      const distance = () => Math.max(0, track.scrollWidth - track.clientWidth);
-      const buttons = cards.map((card, i) => {
-        const button = document.createElement("button");
-        button.textContent = card.querySelector("h3").textContent;
-        button.onclick = () =>
-          scrollTo({
-            top:
-              scroll.start +
-              Math.min(distance(), card.offsetLeft - cards[0].offsetLeft),
-            behavior: "smooth",
-          });
-        years.append(button);
-        return button;
-      });
-      function draw(t) {
-        cards.forEach((card, i) => {
-          const x = card.offsetLeft - cards[0].offsetLeft - distance() * t;
-          const active =
-            x < track.clientWidth * 0.9 && x > -card.clientWidth * 0.65;
-          card.classList.toggle("active", active);
-          buttons[i].classList.toggle("active", active);
-          card.querySelector("path").style.strokeDashoffset = Math.max(
-            0,
-            Math.min(1, (x / track.clientWidth - 0.54) * 2.5),
-          );
-        });
-      }
-      const scroll = gsap.to(track, {
-        x: () => -distance(),
-        ease: "none",
-        scrollTrigger: {
-          trigger: journey,
-          start: "top top",
-          end: () => "+=" + distance(),
-          pin: true,
-          scrub: true,
-          invalidateOnRefresh: true,
-          onUpdate: (s) => draw(s.progress),
-          onRefresh: (s) => draw(s.progress),
-        },
-      }).scrollTrigger;
-      draw(0);
-      return () => {
-        years.replaceChildren();
-        journey.classList.remove("horizontal");
-        cards.forEach((c) => {
-          c.classList.remove("active");
-          c.querySelector("path").style.strokeDashoffset = "";
-        });
+  mm.add(motion, () => {
+    // The screen centre sits at 46% of the SVG width and 40% of its height.
+    const hero = $("#hero"),
+      scene = $(".scene"),
+      camera = $(".camera");
+    // Measure the untransformed wrapper, never the moving layer.
+    const center = () => {
+      const r = scene.getBoundingClientRect(),
+        h = hero.getBoundingClientRect();
+      return {
+        x: h.width / 2 - (r.left - h.left + r.width * 0.46),
+        y:
+          Math.max(0, h.height - innerHeight) +
+          (Math.min(innerHeight, h.height) + $("header").offsetHeight) / 2 -
+          (r.top - h.top + r.height * 0.4),
       };
-    },
-  );
+    };
+    const tl = gsap.timeline({
+      defaults: { ease: "none" },
+      scrollTrigger: {
+        trigger: hero,
+        start: pinStart(hero),
+        end: "+=165%",
+        pin: true,
+        scrub: 0.45,
+        refreshPriority: 3,
+        invalidateOnRefresh: true,
+      },
+    });
+    tl.to(".grid", { yPercent: -12, duration: 0.8 }, 0)
+      .to(
+        ".orbit",
+        { rotation: 34, transformOrigin: "50% 50%", duration: 0.75 },
+        0,
+      )
+      .to(
+        ".bits",
+        { scale: 1.45, transformOrigin: "50% 50%", duration: 0.55 },
+        0,
+      )
+      .to(".keys", { y: 95, x: -36, duration: 0.4 }, 0.08)
+      .to(
+        ".shell",
+        {
+          x: 85,
+          y: -84,
+          rotation: 7,
+          transformOrigin: "50% 50%",
+          duration: 0.38,
+        },
+        0.12,
+      )
+      .to(".copy,.rail", { y: -65, autoAlpha: 0, duration: 0.28 }, 0.18)
+      .to(
+        camera,
+        {
+          transformOrigin: "46% 40%",
+          rotationY: -12,
+          transformPerspective: 1150,
+          rotation: -5,
+          x: () => center().x,
+          y: () => center().y,
+          scale: 1.45,
+          duration: 0.33,
+        },
+        0.34,
+      )
+      .to(
+        camera,
+        {
+          scale: () =>
+            Math.max(
+              5.7,
+              (innerWidth * 3.15) / scene.offsetWidth,
+              (innerHeight * 4.1) / scene.offsetHeight,
+            ),
+          rotationY: 0,
+          duration: 0.33,
+          ease: "power2.in",
+        },
+        0.67,
+      )
+      .to(".face", { opacity: 0, duration: 0.15 }, 0.75)
+      .fromTo(
+        "#iris",
+        { clipPath: "circle(0% at 50% 50%)" },
+        { clipPath: "circle(78% at 50% 50%)", duration: 0.14 },
+        0.86,
+      );
+    // Prevent invisible buttons receiving focus during the camera move.
+    const onFocus = () => {
+      if (tl.progress() > 0.25) {
+        scrollTo(0, 0);
+        tl.progress(0);
+      }
+    };
+    hero.addEventListener("focusin", onFocus);
+    return () => hero.removeEventListener("focusin", onFocus);
+  });
+  mm.add(motion, () => {
+    const journey = $("#journey"),
+      track = $(".track"),
+      years = $(".years"),
+      cards = all(".track>div");
+    journey.classList.add("horizontal");
+    const distance = () => Math.max(0, track.scrollWidth - track.clientWidth);
+    const buttons = cards.map((card, i) => {
+      const button = document.createElement("button");
+      button.textContent = card.querySelector("h3").textContent;
+      button.onclick = () =>
+        scrollTo({
+          top:
+            scroll.start +
+            Math.min(distance(), card.offsetLeft - cards[0].offsetLeft),
+          behavior: "smooth",
+        });
+      years.append(button);
+      return button;
+    });
+    function draw(t) {
+      cards.forEach((card, i) => {
+        const x = card.offsetLeft - cards[0].offsetLeft - distance() * t;
+        const active =
+          x < track.clientWidth * 0.9 && x > -card.clientWidth * 0.65;
+        card.classList.toggle("active", active);
+        buttons[i].classList.toggle("active", active);
+        card.querySelector("path").style.strokeDashoffset = Math.max(
+          0,
+          Math.min(1, (x / track.clientWidth - 0.54) * 2.5),
+        );
+      });
+    }
+    const scroll = gsap.to(track, {
+      x: () => -distance(),
+      ease: "none",
+      scrollTrigger: {
+        trigger: journey,
+        start: pinStart(journey),
+        end: () => "+=" + distance(),
+        pin: true,
+        scrub: true,
+        invalidateOnRefresh: true,
+        onUpdate: (s) => draw(s.progress),
+        onRefresh: (s) => draw(s.progress),
+      },
+    }).scrollTrigger;
+    draw(scroll.progress);
+    return () => {
+      years.replaceChildren();
+      journey.classList.remove("horizontal");
+      cards.forEach((c) => {
+        c.classList.remove("active");
+        c.querySelector("path").style.strokeDashoffset = "";
+      });
+    };
+  });
   mm.add(
     "(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference)",
     () => {
@@ -427,6 +432,8 @@
       };
     },
   );
+  // Calculate trigger offsets in document order after all pin spacers exist.
+  ScrollTrigger.sort();
   document.fonts.ready.then(() => {
     ScrollTrigger.refresh();
     const id = location.hash.slice(1);
