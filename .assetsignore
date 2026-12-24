@@ -1,0 +1,13 @@
+# Serve only the portfolio and its two standalone pages.
+*
+!index.html
+!style.css
+!main.js
+!motion.js
+!machine.svg
+!pay/
+pay/*
+!pay/index.html
+!madi/
+madi/*
+!madi/madi.html
