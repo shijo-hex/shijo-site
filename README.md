@@ -33,7 +33,7 @@ It is a hand-written static site: HTML, CSS and vanilla JavaScript, with GSAP + 
 - **Light / dark theme**, remembered between visits.
 - **"Ask the terminal"** — a small command box (`help`, `about`, `skills`, …).
 - **Live GitHub archive** with a language filter, cached for an hour.
-- **Two independent mini-sites:** a personal **UPI checkout** (`/pay/`) and a playable task game, **madi.me** (`/madi/madi.html`).
+- **Two independent mini-sites:** a personal **UPI checkout** (`/pay/`) and a pixel arcade game, **madi.me** (`/madi/madi.html`).
 - Reduced-motion users get a complete, readable document without the pinned animation.
  
 ## Tech stack
@@ -63,7 +63,7 @@ shijo-site/
 ├── pay/
 │   └── index.html      Personal UPI checkout (self-contained)
 ├── madi/
-│   └── madi.html       madi.me — playable task game (self-contained, no dependencies)
+│   └── madi.html       madi.me — arcade game (self-contained, no dependencies)
 ├── wrangler.jsonc      Cloudflare Workers static-assets config (serves the repo root)
 ├── .assetsignore       Allow-list of files that are actually published
 ├── MOTION-PROMPT.md    Written brief for the cross-screen animation behaviour
@@ -79,7 +79,7 @@ shijo-site/
 | — | Header | Brand, section links, theme toggle, "Let's talk", mobile **Menu** button, scroll-progress bar |
 | 00 | Hero (`#hero`) | Scroll-driven computer illustration, "Explore work" and "Get in touch" actions, live clock (IST) |
 | 01 | About (`#about`) | Who Shijo is, how he thinks about explainable AI and interfaces, IEDC involvement |
-| 02 | Work (`#work`) | **Brightloop** (Odoo Hackathon, team lead) · **Code Integrity** (IBM Bob 2.0) · **Echoes of Space** (NASA Space Apps 2026) · **GovTech** (civic prototype) · **Explainable MRI** (final-year research, in progress). Each has expandable "Project notes" |
+| 02 | Work (`#work`) | **Brightloop** (Odoo Hackathon, team lead) · **Code Integrity** (IBM Bob 2.0) · **Echoes of Space** (NASA Space Apps 2026) · **GovTech** (civic prototype) · **Explainable MRI** (final-year research, in progress). The first five have project notes. **MADI** opens 404: Block Breaker. |
 | 03 | Skills (`#skills`) | Six modules: Languages · Frontend · Backend · AI & ML · Developer tools · Creative tools |
 | 04 | Journey (`#journey`) | 2023 → 2027, shown as a pinned horizontal timeline |
 | 05 | Community (`#community`) | IEDC, IBM Bob 2.0, NASA Space Apps, Odoo Hackathon, GDG Thiruvananthapuram, DevFest |
@@ -131,12 +131,8 @@ The project descriptions are written honestly: team work is labelled as team wor
 - Needs the jsDelivr-hosted `qrcodejs` script for the QR code.
  
 ### `/madi/madi.html` — madi.me
-A small browser game: five short tasks (bed → water → desk → focus → walk), each unlocking the next.
-- Self-contained: no external scripts, drawn with inline SVG and CSS.
-- Drag, tap and keyboard input; reduced-motion support.
-- Progress is saved in `localStorage` (`madi-game-state-v1`) and validated on load.
-- Reach it at `/madi/madi.html`. It is currently **not linked from the portfolio page**.
- 
+Open 404: Block Breaker from Selected Work. This independent Canvas game includes five campaign rounds, three optional secret rounds, a device-local leaderboard, softer synthesized sounds, speed controls and touch input. Build and test instructions are in [madi/README.md](madi/README.md).
+
 ## Run locally
  
 No install is needed.
@@ -210,7 +206,7 @@ Deploying with Wrangler requires a Cloudflare account (`npx wrangler deploy`). N
 | `shijo-theme` (`localStorage`) | portfolio | `dark` / `light` |
 | `shijo-repos-v2` (`localStorage`) | portfolio | Cached GitHub repos + timestamp (1 hour) |
 | `shijo-intro-seen` (`sessionStorage`) | portfolio | Show the intro once per session |
-| `madi-game-state-v1` (`localStorage`) | madi | Current stage and completed tasks |
+| `madi_block_breaker_v1` (`localStorage`) | madi | Scores, stars, times and settings |
  
 All storage access is wrapped in `try/catch`, so the site works when storage is blocked.
  
@@ -225,12 +221,12 @@ There are no automated tests. Before releasing:
 - Repeat with **reduced motion** enabled and with keyboard only (Tab, Enter, Esc).
 - Mobile: menu open/close, narrow layouts (≥ 320 px), no horizontal scrolling, rotate the device.
 - `/pay/`: presets, custom amounts (including 0, 20,001 and 3 decimals), QR, copy button — **without sending money**.
-- `/madi/madi.html`: complete all five stages, reload mid-game, reset.
+- `/madi/madi.html`: test the five-round campaign, speed controls, retry, pause, reload and reset.
 - Verify all external links open the right destinations.
  
 ## Known limitations
  
-- **Madi is not linked from the portfolio.** It is only reachable by URL (`/madi/madi.html`). There is no `madi/index.html`, so `/madi/` on its own will not load the game.
+- Use the Selected Work link or `/madi/madi.html`. There is no `madi/index.html`, so `/madi/` on its own will not load the game.
 - The `README`'s earlier review instructions referred to a `feature/portfolio-v2` branch; `main` currently contains the same code.
 - `/pay/` cannot confirm that a payment happened, and the UPI deep link only works where the browser hands `upi://` links to an installed UPI app.
 - The GitHub archive uses unauthenticated API calls (60 requests/hour per IP), so it can be rate-limited.
