@@ -54,20 +54,28 @@
   const links = all("nav a"),
     sections = links.map((a) => $(a.hash)),
     bar = $("#progress");
+  let progressFrame = 0;
   function progress() {
-    bar.style.transform =
-      "scaleX(" +
-      scrollY /
-        Math.max(1, document.documentElement.scrollHeight - innerHeight) +
-      ")";
+    progressFrame = 0;
+    const height = innerHeight;
+    const max = Math.max(1, document.documentElement.scrollHeight - height);
+    const activeIndex = sections.findIndex(section => {
+      if (!section) return false;
+      const rect = section.getBoundingClientRect();
+      return rect.top <= height * 0.48 && rect.bottom > height * 0.48;
+    });
+    bar.style.transform = "scaleX(" + Math.max(0, Math.min(1, scrollY / max)) + ")";
     links.forEach((a, i) => {
-      let rect = sections[i].getBoundingClientRect();
-      if (rect.top <= innerHeight * 0.48 && rect.bottom > innerHeight * 0.48)
-        a.setAttribute("aria-current", "location");
-      else a.removeAttribute("aria-current");
+      if (i === activeIndex) {
+        if (!a.hasAttribute("aria-current")) a.setAttribute("aria-current", "location");
+      } else if (a.hasAttribute("aria-current")) a.removeAttribute("aria-current");
     });
   }
-  window.addEventListener("scroll", progress, { passive: true });
+  function scheduleProgress() {
+    if (!progressFrame) progressFrame = requestAnimationFrame(progress);
+  }
+  window.addEventListener("scroll", scheduleProgress, { passive: true });
+  window.addEventListener("resize", scheduleProgress, { passive: true });
   progress();
   const log = $("pre"),
     input = $("input");
@@ -111,12 +119,19 @@
       cache = JSON.parse(localStorage.getItem("shijo-repos-v2"));
     } catch {}
     let data = cache?.data;
-    if (!data || Date.now() - cache.time > 3600000) {
+    if (!Array.isArray(data) || !Number.isFinite(cache?.time) || Date.now() - cache.time > 3600000) {
       try {
-        const response = await fetch(
-          "https://api.github.com/users/shijo-hex/repos?sort=updated&per_page=100",
-          { signal: AbortSignal.timeout(6500) },
-        );
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6500);
+        let response;
+        try {
+          response = await fetch(
+            "https://api.github.com/users/shijo-hex/repos?sort=updated&per_page=100",
+            { signal: controller.signal },
+          );
+        } finally {
+          clearTimeout(timer);
+        }
         if (!response.ok) throw Error();
         data = await response.json();
         localStorage.setItem(
@@ -126,7 +141,7 @@
       } catch {}
     }
     if (!Array.isArray(data) || !data.length) return;
-    const repos = data.filter((r) => /^[a-z0-9_.-]+$/i.test(r.name) && !r.fork);
+    const repos = data.filter(r => r && typeof r.name === "string" && /^[a-z0-9_.-]+$/i.test(r.name) && !r.fork);
     if (!repos.length) return;
     for (const lang of new Set(repos.map((r) => r.language).filter(Boolean)))
       select.add(new Option(lang, lang));
@@ -152,12 +167,13 @@
         meta.textContent =
           (r.language || "Repository") +
           " / " +
-          r.updated_at.slice(0, 10) +
+          (typeof r.updated_at === "string" ? r.updated_at.slice(0, 10) : "—") +
           " ↗";
         a.append(info, meta);
         list.append(a);
       }
-      window.ScrollTrigger?.refresh();
+      window.ScrollTrigger?.refresh(true);
+      scheduleProgress();
     }
     select.onchange = render;
     render();

@@ -7,7 +7,8 @@
     seen = sessionStorage.getItem("shijo-intro-seen") === "1";
     sessionStorage.setItem("shijo-intro-seen", "1");
   } catch {}
-  const intro = !seen && !reduce.matches && !location.hash && scrollY === 0;
+  const compact = matchMedia("(max-width: 760px), (pointer: coarse)");
+  const intro = !seen && !reduce.matches && !compact.matches && !location.hash && scrollY === 0;
   if (intro) {
     const cover = document.createElement("div");
     cover.id = "intro";
@@ -46,8 +47,8 @@
   }
   const canvas = $("canvas");
   if (!window.gsap || !window.ScrollTrigger || reduce.matches)
-    canvas.hidden = true;
-  if (!window.gsap || !window.ScrollTrigger) return;
+    if (canvas) canvas.hidden = true;
+  if (!window.gsap || !window.ScrollTrigger || !canvas) return;
   gsap.registerPlugin(ScrollTrigger);
   const mm = gsap.matchMedia();
   const motion = "(prefers-reduced-motion:no-preference)";
@@ -57,7 +58,7 @@
   ScrollTrigger.config({ ignoreMobileResize: true });
   mm.add("(prefers-reduced-motion:no-preference)", () => {
     canvas.hidden = false;
-    if (!location.hash && scrollY < 5) {
+    if (!location.hash && scrollY < 5 && !compact.matches) {
       gsap.from(".machine", {
         rotate: -6,
         scale: 0.94,
@@ -77,27 +78,45 @@
     const ctx = canvas.getContext("2d");
     canvas.width = 840;
     canvas.height = 210;
+    let sampleContext;
     function sample(word) {
-      ctx.clearRect(0, 0, 840, 210);
-      ctx.fillStyle = "white";
-      ctx.font = "900 157px Arial,sans-serif";
-      ctx.fillText(word, 3, 164, 820);
-      const pixels = ctx.getImageData(0, 0, 840, 210).data,
+      if (!sampleContext) {
+        const scratch = document.createElement("canvas");
+        scratch.width = 840;
+        scratch.height = 210;
+        sampleContext = scratch.getContext("2d", { willReadFrequently: true });
+      }
+      const c = sampleContext;
+      c.clearRect(0, 0, 840, 210);
+      c.fillStyle = "white";
+      c.font = "900 157px Arial,sans-serif";
+      c.fillText(word, 3, 164, 820);
+      const pixels = c.getImageData(0, 0, 840, 210).data,
         points = [];
-      for (let y = 0; y < 210; y += 6)
-        for (let x = 0; x < 840; x += 6)
+      for (let y = 0; y < 210; y += stride)
+        for (let x = 0; x < 840; x += stride)
           if (pixels[(840 * y + x) * 4 + 3] > 120) points.push([x, y]);
       return points;
     }
-    const a = sample("HELLO."),
-      b = sample("I’M SHIJO.");
+    let a, b, points;
+    const stride = compact.matches ? 8 : 6;
     const message = $("#message");
     message.hidden = false;
     message.width = 840;
     message.height = 210;
-    const contact = message.getContext("2d"),
-      points = sample("SAY HI.");
+    const contact = message.getContext("2d");
+    function placeholder(c, word, color) {
+      c.fillStyle = color;
+      c.font = "900 157px Arial,sans-serif";
+      c.fillText(word, 3, 164, 820);
+    }
+    placeholder(ctx, "HELLO.", "#fffdf6");
+    placeholder(contact, "SAY HI.", "#ffd100");
+    let lastGreeting = -1, lastDots = -1;
     function greet(t) {
+      if (t === lastGreeting) return;
+      lastGreeting = t;
+      points ||= sample("SAY HI.");
       contact.clearRect(0, 0, 840, 210);
       contact.fillStyle = "#ffd100";
       points.forEach(([x, y], i) =>
@@ -109,20 +128,25 @@
         ),
       );
     }
-    greet(0);
     ScrollTrigger.create({
       trigger: "#contact",
       start: "top 95%",
       end: "clamp(top 32%)",
+      onEnter: (s) => greet(s.progress),
+      onEnterBack: (s) => greet(s.progress),
       onUpdate: (s) => greet(s.progress),
     });
     function dots(t) {
+      if (t === lastDots) return;
+      lastDots = t;
+      a ||= sample("HELLO.");
+      b ||= sample("I’M SHIJO.");
       ctx.clearRect(0, 0, 840, 210);
       ctx.fillStyle = "#fffdf6";
+      const burst = Math.sin(t * Math.PI) * 50;
       for (let i = 0; i < Math.max(a.length, b.length); i++) {
         const [x, y] = a[i % a.length],
-          [u, v] = b[i % b.length],
-          burst = Math.sin(t * Math.PI) * 50;
+          [u, v] = b[i % b.length];
         ctx.fillRect(
           x + (u - x) * t + Math.sin(i * 27) * burst,
           y + (v - y) * t + Math.cos(i * 9) * burst,
@@ -131,11 +155,12 @@
         );
       }
     }
-    dots(0);
     ScrollTrigger.create({
       trigger: canvas,
       start: "top 80%",
       end: "top 48%",
+      onEnter: (s) => dots(s.progress),
+      onEnterBack: (s) => dots(s.progress),
       onUpdate: (s) => dots(s.progress),
     });
     gsap.from(".bio p,#about h2", {
@@ -149,7 +174,8 @@
         scrub: 0.4,
       },
     });
-    all("article").forEach((card, i, cards) => {
+    all(".stack article").forEach((card, i, cards) => {
+      if (!card.querySelector("svg")) return;
       gsap.from(card.querySelector("svg"), {
         clipPath: "inset(0 98% 0 0)",
         rotate: -5,
@@ -204,7 +230,7 @@
     };
   });
   mm.add(motion, () => {
-    const cards = all("article");
+    const cards = all(".stack article");
     // Let a tall card scroll until its bottom is readable before stacking.
     function stack() {
       for (const card of cards) {
@@ -219,12 +245,24 @@
     }
     stack();
     ScrollTrigger.addEventListener("refreshInit", stack);
-    const ro = new ResizeObserver(() => {
-      stack();
-      ScrollTrigger.refresh(true);
+    // A pin refresh can itself cause ResizeObserver notifications. Only refresh
+    // on genuine size changes and coalesce disclosure/viewport changes.
+    const sizes = new WeakMap();
+    let refreshTimer;
+    const ro = new ResizeObserver(entries => {
+      let changed = false;
+      for (const { target, contentRect } of entries) {
+        const size = Math.round(contentRect.width) + ":" + Math.round(contentRect.height);
+        if (sizes.has(target) && sizes.get(target) !== size) changed = true;
+        sizes.set(target, size);
+      }
+      if (!changed) return;
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => ScrollTrigger.refresh(true), 140);
     });
-    [...cards, $(".tools")].forEach((c) => ro.observe(c));
+    [...cards, $(".tools")].filter(Boolean).forEach(c => ro.observe(c));
     return () => {
+      clearTimeout(refreshTimer);
       ro.disconnect();
       ScrollTrigger.removeEventListener("refreshInit", stack);
       cards.forEach((c) => c.style.removeProperty("--stick"));
@@ -252,14 +290,14 @@
       scrollTrigger: {
         trigger: hero,
         start: pinStart(hero),
-        end: "+=165%",
+        end: () => compact.matches ? "+=135%" : "+=165%",
         pin: true,
-        scrub: 0.45,
+        scrub: compact.matches ? 0.18 : 0.45,
         refreshPriority: 3,
         invalidateOnRefresh: true,
       },
     });
-    tl.to(".grid", { yPercent: -12, duration: 0.8 }, 0)
+    tl.to(".grid", { yPercent: -12, duration: 0.8, force3D: true }, 0)
       .to(
         ".orbit",
         { rotation: 34, transformOrigin: "50% 50%", duration: 0.75 },
@@ -287,12 +325,13 @@
         camera,
         {
           transformOrigin: "46% 40%",
-          rotationY: -12,
+          rotationY: compact.matches ? 0 : -12,
           transformPerspective: 1150,
           rotation: -5,
           x: () => center().x,
           y: () => center().y,
           scale: 1.45,
+          force3D: true,
           duration: 0.33,
         },
         0.34,
@@ -303,8 +342,8 @@
           scale: () =>
             Math.max(
               5.7,
-              (innerWidth * 3.15) / scene.offsetWidth,
-              (innerHeight * 4.1) / scene.offsetHeight,
+              (innerWidth * (compact.matches ? 2.4 : 3.15)) / scene.offsetWidth,
+              (innerHeight * (compact.matches ? 2.9 : 4.1)) / scene.offsetHeight,
             ),
           rotationY: 0,
           duration: 0.33,
@@ -319,15 +358,8 @@
         { clipPath: "circle(78% at 50% 50%)", duration: 0.14 },
         0.86,
       );
-    // Prevent invisible buttons receiving focus during the camera move.
-    const onFocus = () => {
-      if (tl.progress() > 0.25) {
-        scrollTo(0, 0);
-        tl.progress(0);
-      }
-    };
-    hero.addEventListener("focusin", onFocus);
-    return () => hero.removeEventListener("focusin", onFocus);
+    // GSAP autoAlpha hides the buttons from keyboard and pointer input as
+    // the copy exits. Avoid resetting the entire scroll position on focus.
   });
   mm.add(motion, () => {
     const journey = $("#journey"),
@@ -349,16 +381,24 @@
       years.append(button);
       return button;
     });
+    let geometry;
+    function measure() {
+      const first = cards[0].offsetLeft;
+      geometry = { width: track.clientWidth, distance: distance(),
+        cards: cards.map(card => ({ left: card.offsetLeft - first, width: card.clientWidth, path: card.querySelector("path") })) };
+    }
+    measure();
     function draw(t) {
       cards.forEach((card, i) => {
-        const x = card.offsetLeft - cards[0].offsetLeft - distance() * t;
+        const item = geometry.cards[i];
+        const x = item.left - geometry.distance * t;
         const active =
-          x < track.clientWidth * 0.9 && x > -card.clientWidth * 0.65;
+          x < geometry.width * 0.9 && x > -item.width * 0.65;
         card.classList.toggle("active", active);
         buttons[i].classList.toggle("active", active);
-        card.querySelector("path").style.strokeDashoffset = Math.max(
+        item.path.style.strokeDashoffset = Math.max(
           0,
-          Math.min(1, (x / track.clientWidth - 0.54) * 2.5),
+          Math.min(1, (x / geometry.width - 0.54) * 2.5),
         );
       });
     }
@@ -373,7 +413,7 @@
         scrub: true,
         invalidateOnRefresh: true,
         onUpdate: (s) => draw(s.progress),
-        onRefresh: (s) => draw(s.progress),
+        onRefresh: (s) => { measure(); draw(s.progress); },
       },
     }).scrollTrigger;
     draw(scroll.progress);
@@ -392,51 +432,62 @@
       const ring = document.createElement("i");
       ring.id = "ring";
       ring.hidden = true;
+      ring.setAttribute("aria-hidden", "true");
       document.body.append(ring);
-      const follow = (e) => {
+      let point = null, frame = 0;
+      function render() {
+        frame = 0;
+        if (!point) return;
+        const { x, y } = point;
         ring.hidden = false;
-        ring.style.transform =
-          "translate(" + e.clientX + "px," + e.clientY + "px)";
-        ring.classList.toggle("over", !!e.target.closest("a,summary,button"));
+        ring.style.transform = "translate3d(" + x + "px," + y + "px,0)";
+        const target = document.elementFromPoint(x, y);
+        ring.classList.toggle("over", !!target?.closest("a,summary,button,select,input"));
+      }
+      function schedule() {
+        if (point && !frame) frame = requestAnimationFrame(render);
+      }
+      const follow = e => {
+        if (e.pointerType !== "mouse") return;
+        point = { x: e.clientX, y: e.clientY };
+        schedule();
       };
       const reset = () => {
+        point = null;
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
         ring.hidden = true;
+        ring.classList.remove("over");
       };
-      document.addEventListener("pointermove", follow);
+      document.addEventListener("pointermove", follow, { passive: true });
       document.addEventListener("pointerleave", reset);
-      const buttons = all(".btn");
-      function pull(e) {
-        const r = this.getBoundingClientRect();
-        this.style.transform =
-          "translate(" +
-          (e.clientX - r.left - r.width / 2) * 0.09 +
-          "px," +
-          (e.clientY - r.top - r.height / 2) * 0.14 +
-          "px)";
-      }
-      function clear() {
-        this.style.transform = "";
-      }
-      buttons.forEach((b) => {
-        b.onpointermove = pull;
-        b.onpointerleave = clear;
-      });
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("blur", reset);
+      document.addEventListener("visibilitychange", reset);
       return () => {
-        buttons.forEach((b) => {
-          b.onpointermove = b.onpointerleave = null;
-          clear.call(b);
-        });
+        reset();
         ring.remove();
         document.removeEventListener("pointermove", follow);
         document.removeEventListener("pointerleave", reset);
+        window.removeEventListener("scroll", schedule);
+        window.removeEventListener("blur", reset);
+        document.removeEventListener("visibilitychange", reset);
       };
     },
   );
   // Calculate trigger offsets in document order after all pin spacers exist.
   ScrollTrigger.sort();
-  document.fonts.ready.then(() => {
+  // Only restore an initial deep link if the visitor hasn't interacted.
+  const initialHash = location.hash;
+  let interacted = false;
+  const onInteraction = () => { interacted = true; };
+  const events = ["pointerdown", "touchstart", "wheel", "keydown"];
+  events.forEach(e => window.addEventListener(e, onInteraction, { passive: true, once: true }));
+  (document.fonts?.ready || Promise.resolve()).then(() => {
     ScrollTrigger.refresh();
-    const id = location.hash.slice(1);
-    if (id) document.getElementById(id)?.scrollIntoView();
+    if (!interacted && initialHash && location.hash === initialHash) {
+      document.getElementById(initialHash.slice(1))?.scrollIntoView();
+    }
+    events.forEach(e => window.removeEventListener(e, onInteraction));
   });
 })();

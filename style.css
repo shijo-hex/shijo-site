@@ -777,21 +777,31 @@ footer {
 }
 #ring {
   position: fixed;
-  top: -16px;
-  left: -16px;
-  width: 32px;
-  height: 32px;
-  border: 1px solid white;
-  mix-blend-mode: difference;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
   pointer-events: none;
   z-index: 40;
+}
+/* Scale only the visual ring, keeping its viewport anchor at the mouse. */
+#ring::before {
+  content: "";
+  position: absolute;
+  inset: -16px auto auto -16px;
+  width: 32px;
+  height: 32px;
+  box-sizing: border-box;
+  border: 1px solid white;
+  box-shadow: 0 0 0 1px #101120;
   border-radius: 50%;
-  transition: scale 0.2s;
+  transition: transform 0.16s ease, background-color 0.16s ease;
 }
-#ring.over {
-  scale: 1.5;
-  background: white;
+#ring.over::before {
+  transform: scale(1.5);
+  background: #ffffff20;
 }
+#ring[hidden] { display: none; }
 article[style*="--stick"] {
   position: sticky;
   top: var(--stick);
@@ -1030,4 +1040,15 @@ canvas[hidden] {
   .years button {
     padding-block: 4px;
   }
+}
+
+/* Keep the same scroll sequence while reducing expensive paints on touch screens. */
+@media (max-width: 760px), (pointer: coarse) {
+  #hero .grid {
+    inset: -12% 0;
+    mask-image: none;
+    opacity: 0.65;
+  }
+  #hero .camera { will-change: transform; }
+  #hero .scene { pointer-events: none; }
 }
